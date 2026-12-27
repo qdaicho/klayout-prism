@@ -88,7 +88,22 @@ def apply_theme(window):
                 icons[key] = pya.QIcon(os.path.join(directory, key + ".svg"))
             return icons[key]
 
+        # klive publishes status through its artwork. Compare rendered images
+        # only when its action changes, without importing or starting klive.
+        import sys
+        server = sys.modules.get("klive_server")
+        states = {}
+        for attr, name in (("off", "offline"), ("recv", "receiving"), ("live", "reset_server")):
+            source = getattr(server, attr, None)
+            if isinstance(source, str) and os.path.isfile(source):
+                states[name] = pya.QIcon(source).pixmap(24, 24).toImage()
+
         def decorate(action, key):
+            if key == "reset_server":
+                if any(action.icon.cacheKey() == artwork(n).cacheKey() for n in states):
+                    return
+                current = action.icon.pixmap(24, 24).toImage()
+                key = next((n for n, image in states.items() if image == current), key)
             if key == "metaports" and "Hide" in action.iconText:
                 key = "ports_on"
             if key == "combine_mode" and action.text != "Add":
@@ -104,7 +119,7 @@ def apply_theme(window):
                     if key in ("reset_server", "metaports", "cir_sim", "verification",
                                "coordinates", "technology_selector", "combine_mode"):
                         decorate(action, key)
-                        if key in ("metaports", "combine_mode", "technology_selector"):
+                        if key in ("reset_server", "metaports", "combine_mode", "technology_selector"):
                             action.changed.connect(lambda *args, a=action, k=key: decorate(a, k))
 
     # Plugins register their toolbar items during startup.

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description>Prism early Wayland palette</description>
+ <autorun>false</autorun>
+ <autorun-early>true</autorun-early>
+ <show-in-menu>false</show-in-menu>
+ <interpreter>python</interpreter>
+ <text>import pya
+
+def prism_frame_palette():
+    # Qt Wayland's client decoration snapshots these roles before normal macros.
+    app = getattr(pya, "QApplication", None)
+    if app and app.instance() and str(app.platformName).startswith("wayland"):
+        palette = app.palette
+        palette.setColor(pya.QPalette.Window, pya.QColor("#222329"))
+        palette.setColor(pya.QPalette.WindowText, pya.QColor("#e6ebf6"))
+        palette.setColor(pya.QPalette.Disabled, pya.QPalette.WindowText, pya.QColor("#aeb5c4"))
+        app.setPalette(palette)
+
+prism_frame_palette()
+</text>
+</klayout-macro>
