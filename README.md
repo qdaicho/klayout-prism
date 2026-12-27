@@ -8,6 +8,26 @@ Prism updates the existing toolbar, including Restart klive, Show/Hide Ports, Si
 
 **Upgrading from the ribbon edition?** Replace the previous folder and restart. If the toolbar was saved as hidden, enable it once from View → Show Toolbar. Prism respects your saved visibility settings.
 
+## Prism Canvas
+
+![Synthetic three-ring layout rendered by KLayout with 2× smoothing](canvas.png)
+
+**View → Prism Canvas → Use Prism Canvas** switches the canvas independently of the interface theme and Assist. It starts on and remembers that setting. The other controls are temporary and affect all open layout views. Turning Canvas off resets those modes.
+
+| Mode | Use |
+| --- | --- |
+| Outlines only | Inspect stacked layers without any fill |
+| Dim inactive layers | Emphasize the current layer while keeping the rest in view |
+| Only active layer | Temporarily hide other layers. Pick a visible leaf in Layers first |
+| Focus active cell | Dim child geometry and show surrounding context as outlines |
+| Smooth edges (2×) | Use KLayout oversampling for detailed inspection at higher rendering cost |
+
+Use KLayout’s native **Display → Box Only** for hierarchy previews and **Full Hierarchy** to return. Selection uses white two-pixel outlines. Transient selection uses blue when enabled. The grid uses native zoom-dependent dot spacing without changing snap resolution. Layer names suggest display colors, with a numeric fallback for unnamed layers. Colors are visual hints, never process definitions.
+
+The native dark-background compositor uses bitwise OR for transparent layers. Solid fills use a 25% foreground tint against charcoal and retain native overlap blending. This approximates translucency. It does not provide independent per-pixel alpha. See [KLayout’s layer compositor](https://github.com/KLayout/klayout/blob/v0.30.14/src/laybasic/laybasic/layLayoutViewBase.cc#L4562) and [adaptive grid](https://github.com/KLayout/klayout/blob/v0.30.14/src/layview/layview/layGridNet.cc#L286).
+
+Canvas changes in-memory display properties. Turn it off before saving a layer-properties file or session if you want the original display styles. It never writes PDK files or edits geometry. Refreshes are coalesced on view and layer events. There is no extra rendering backend or GPU dependency.
+
 ## Prism Assist
 
 Choose **View → Prism Assist** to toggle guidance independently of the theme. It starts enabled and remembers your choice in a separate Qt setting. Hover over a shortened hint to see the full text.
@@ -34,7 +54,7 @@ Hints describe KLayout state, not foundry rules. A hierarchy warning means the d
    - Windows — `%USERPROFILE%\KLayout\pymacros\klayout-prism\`
    - Custom profile — `$KLAYOUT_HOME/pymacros/klayout-prism/`
 
-3. Check that the installed folder directly contains `prism.py`, `prism_assist.py`, `prism_frame.lym` and `icons/`. Restart KLayout. Use editor mode (`klayout -e`) for drawing commands.
+3. Check that the installed folder directly contains `prism.py`, `prism_assist.py`, `prism_canvas.py`, `prism_frame.lym` and `icons/`. Restart KLayout. Use editor mode (`klayout -e`) for drawing commands.
 
 
 To remove Prism, close KLayout and remove the installed klayout-prism folder.
@@ -57,8 +77,12 @@ On Linux, run this from the repository root with a display available. The test b
 ```sh
 profile=$(mktemp -d)
 mkdir -p "$profile/pymacros/prism"
-cp -r prism.py prism_assist.py prism_frame.lym icons "$profile/pymacros/prism/"
+cp -r prism.py prism_assist.py prism_canvas.py prism_frame.lym icons "$profile/pymacros/prism/"
 KLAYOUT_HOME="$profile" XDG_CONFIG_HOME="$profile/config" PRISM_ISOLATED_TEST=1 klayout -e -z -r tests/smoke.py
+KLAYOUT_HOME="$profile" XDG_CONFIG_HOME="$profile/config" PRISM_ISOLATED_TEST=1 klayout -e -z -r tests/canvas.py
 ```
 
 Additional local checks covered SiEPIC path conversion, EBeam, GSiP, NanoSOI 8.0 and gdsfactory generic technology. The alternate SiEPIC 0.5.31 `path_to_waveguide2` test logged an open Insert crossings transaction with and without Assist. Standard conversion completed without that warning. No third-party PDK or layout files ship with Prism.
+
+
+Canvas was tested on Linux with KLayout 0.30.14. In a nine-waveguide test, timestamp-free GDS output was byte-identical with styling enabled and disabled. Three NanoSOI rule decks produced matching report items. This comparison checks display independence, not fabrication readiness.
