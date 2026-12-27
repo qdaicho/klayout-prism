@@ -35,8 +35,50 @@ QToolButton:disabled { color:#808a9c }
 """
 
 
+DARK = """
+QWidget { background-color:#1b202c; color:#e4ebf7; selection-background-color:#24568b; selection-color:white }
+QWidget:disabled { color:#838fa6 }
+QMenuBar, QStatusBar, QToolBar, QTabBar, QDockWidget::title { background:#12151e }
+QDockWidget::title { padding:5px; color:#cddaf1 }
+QMenuBar::item { padding:4px 8px }
+QMenuBar::item:selected, QMenu::item:selected, QAbstractItemView::item:selected { background:#24568b; color:white }
+QMenu { border:1px solid #39465d }
+QMenu::separator { height:1px; background:#39465d; margin:4px }
+QMainWindow::separator, QSplitter::handle { background:#10141c; width:4px; height:4px }
+QTreeView, QListView, QTableView, QTextEdit, QPlainTextEdit, QLineEdit, QAbstractSpinBox {
+ background:#151924; alternate-background-color:#1c2230; border:1px solid #303949; gridline-color:#343e50 }
+QLineEdit:focus, QAbstractSpinBox:focus { border-color:#42c6ff }
+QHeaderView::section, QTableCornerButton::section { background:#242c3b; border:1px solid #303949; padding:3px }
+QTabWidget::pane { border:0 }
+QTabBar::tab { background:#171c27; color:#b8c6dd; padding:5px 10px; border-bottom:2px solid transparent }
+QTabBar::tab:selected { background:#252f43; color:white; border-bottom:2px solid #42e5ff }
+QPushButton, QComboBox { background:#283244; border:1px solid #445069; border-radius:3px; padding:4px 8px }
+QToolButton { border:1px solid transparent; border-radius:3px }
+QToolButton:hover, QPushButton:hover, QComboBox:hover, QTabBar::tab:hover { background:#35435b }
+QToolButton:checked, QPushButton:pressed, QPushButton:default { background:#205587 }
+QToolTip { background:#283244; color:white; border:1px solid #52637e; padding:3px }
+QScrollBar { background:#171c27; border:0 }
+QScrollBar::handle { background:#49556c; border-radius:4px; min-height:18px; min-width:18px }
+QScrollBar::handle:hover { background:#627593 }
+QScrollBar::add-line, QScrollBar::sub-line { width:0; height:0 }
+QScrollBar::add-page, QScrollBar::sub-page { background:transparent }
+QStatusBar::item { border:0 }
+"""
+
+
 class Ribbon:
     def __init__(self, window):
+        self.window = window
+        self.pending_toolbar = True
+        app = pya.QApplication.instance()
+        palette = pya.QApplication.palette
+        for role, color in (("Window", "#1b202c"), ("Base", "#10141e"),
+                            ("Text", "#e4ebf7"), ("WindowText", "#e4ebf7"),
+                            ("Button", "#283244"), ("ButtonText", "#e4ebf7"),
+                            ("Highlight", "#24568b"), ("HighlightedText", "#ffffff")):
+            palette.setColor(getattr(pya.QPalette, role), pya.QColor(color))
+        pya.QApplication.setPalette(palette)
+        app.setStyleSheet((app.styleSheet or "") + DARK)
         self.menu = window.menu()
         self.bar = pya.QToolBar("Prism", window)
         self.bar.objectName = "PrismRibbon"
@@ -62,14 +104,8 @@ class Ribbon:
         height = max(88, strip.sizeHint().height) + self.tabs.tabBar().sizeHint.height
         self.tabs.setFixedHeight(height + 18)
         self.bar.addWidget(self.tabs)
-        native = next((x for x in window.children() if isinstance(x, pya.QToolBar)
-                       and x.objectName == "toolbar"), None)
-        if native and window.toolBarArea(native) == pya.Qt.TopToolBarArea:
-            window.insertToolBar(native, self.bar)
-            window.insertToolBarBreak(native)
-        else:
-            window.addToolBarBreak(pya.Qt.TopToolBarArea)
-            window.addToolBar(pya.Qt.TopToolBarArea, self.bar)
+        window.addToolBarBreak(pya.Qt.TopToolBarArea)
+        window.addToolBar(pya.Qt.TopToolBarArea, self.bar)
         self.timer = pya.QTimer(self.bar)
         self.timer.timeout.connect(self.sync)
         self.timer.start(350)
@@ -114,6 +150,15 @@ class Ribbon:
             self.widgets.extend([panel, column, tools, caption])
 
     def sync(self):
+        if self.pending_toolbar:
+            for child in self.window.children():
+                if child.objectName == "toolbar" and hasattr(child, "hide"):
+                    action = self.menu.action("view_menu.show_toolbar")
+                    if action.checked:
+                        action.trigger()
+                    child.hide()
+                    self.pending_toolbar = False
+                    break
         for button, action in self.buttons:
             if button.isVisible():
                 button.enabled = action.enabled and action.visible
