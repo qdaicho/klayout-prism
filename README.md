@@ -2,11 +2,28 @@
 
 A charcoal theme with 45 SVGs for KLayout’s native controls. Cells uses cyan accents, Libraries violet, Layers mint and Layer Toolbox amber. The theme keeps layout geometry and layer definitions untouched.
 
-Prism updates the existing toolbar, including Restart klive, Show/Hide Ports, Simulation, Functional Verification and Test Coordinates when installed. A one-shot Qt callback applies artwork after startup. No polling, added controls or shortcuts.
+Prism updates the existing toolbar, including Restart klive, Show/Hide Ports, Simulation, Functional Verification and Test Coordinates when installed. A one-shot Qt callback applies artwork after startup. Prism Assist adds a status hint and a View menu toggle. Native controls, shortcuts and editing behavior stay in place.
 
 ![Native KLayout toolbar with Prism, SiEPIC and gdsfactory](toolbar.png)
 
 **Upgrading from the ribbon edition?** Replace the previous folder and restart. If the toolbar was saved as hidden, enable it once from View → Show Toolbar. Prism respects your saved visibility settings.
+
+## Prism Assist
+
+Choose **View → Prism Assist** to toggle guidance independently of the theme. It starts enabled and remembers your choice in a separate Qt setting. Hover over a shortened hint to see the full text.
+
+| In KLayout | What Assist shows |
+| --- | --- |
+| Instances appear as boxes at the top level | Amber Cells header and the current Full Hierarchy shortcut |
+| Drawing a box, path, polygon or text | Destination name and layer/datatype, with a warning for hidden or missing layers |
+| Placing an instance | Libraries header and a reminder about Tool Options |
+| Selecting shapes or cells | Layer, instance or PCell name, selection count and the Properties shortcut |
+| Moving, editing vertices or measuring | Current tool and a short prompt |
+| Browsing in viewer mode | Read-only context and the active cell |
+
+Assist reads the current view every 350 ms because tool and hierarchy changes lack dedicated events. It skips hidden or minimized windows, reads at most one selected object and updates the UI only on changes. Disabling it stops the timer and clears the highlights. The status hint hides when space is tight. No canvas scanning, geometry changes, automatic tool switches or network access.
+
+Hints describe KLayout state, not foundry rules. A hierarchy warning means the display depth is limited. Other visibility settings, collapsed groups and plugin-specific workflows may also affect what you see.
 
 ## Install
 
@@ -17,7 +34,7 @@ Prism updates the existing toolbar, including Restart klive, Show/Hide Ports, Si
    - Windows — `%USERPROFILE%\KLayout\pymacros\klayout-prism\`
    - Custom profile — `$KLAYOUT_HOME/pymacros/klayout-prism/`
 
-3. Check that the installed folder directly contains `prism.py`, `prism_frame.lym` and `icons/`. Restart KLayout. Use editor mode (`klayout -e`) for drawing commands.
+3. Check that the installed folder directly contains `prism.py`, `prism_assist.py`, `prism_frame.lym` and `icons/`. Restart KLayout. Use editor mode (`klayout -e`) for drawing commands.
 
 
 To remove Prism, close KLayout and remove the installed klayout-prism folder.
@@ -26,8 +43,22 @@ To remove Prism, close KLayout and remove the installed klayout-prism folder.
 
 Requires desktop KLayout with embedded Python 3, Qt and SVG support. No pip packages, fonts, downloads at runtime or build step. The palette applies for the session. Explicit canvas colors, layer styles and native OS dialogs can override theme colors.
 
-Tested on Linux with KLayout 0.30.0 in editor mode. Compared the toolbar action names and order with and without Prism in a profile containing SiEPIC and gdsfactory. Loaded and displayed 17 [SiEPIC GDS layouts](https://github.com/SiEPIC/SiEPIC-Tools/tree/2fe876ae8748289b48db628aece3a6bd759de059). This checks layout display, not individual plugin operations. Windows and macOS are unverified.
+Prism Assist was tested on Linux with KLayout 0.30.14 in editor and viewer modes. The base theme was also tested on 0.30.0. Compared the toolbar action names and order with and without Prism in a profile containing SiEPIC and gdsfactory. Loaded and displayed 17 [SiEPIC GDS layouts](https://github.com/SiEPIC/SiEPIC-Tools/tree/2fe876ae8748289b48db628aece3a6bd759de059). This checks layout display, not individual plugin operations. Windows and macOS are unverified.
 
 Independent community theme.
 
 On Qt Wayland, Prism sets the palette before window creation for client-side title bars. Restart KLayout after updating. System-managed decorations may still follow the desktop theme. The klive icon uses mint for live, orange for offline and blue for receiving when the installed plugin exposes its status images.
+
+
+## Testing
+
+On Linux, run this from the repository root with a display available. The test builds a synthetic parent and child, checks hierarchy, selection, drawing and hidden layers, and toggles Assist. It exits its own KLayout process. Use a fresh test profile.
+
+```sh
+profile=$(mktemp -d)
+mkdir -p "$profile/pymacros/prism"
+cp -r prism.py prism_assist.py prism_frame.lym icons "$profile/pymacros/prism/"
+KLAYOUT_HOME="$profile" XDG_CONFIG_HOME="$profile/config" PRISM_ISOLATED_TEST=1 klayout -e -z -r tests/smoke.py
+```
+
+Additional local checks covered SiEPIC path conversion, EBeam, GSiP, NanoSOI 8.0 and gdsfactory generic technology. The alternate SiEPIC 0.5.31 `path_to_waveguide2` test logged an open Insert crossings transaction with and without Assist. Standard conversion completed without that warning. No third-party PDK or layout files ship with Prism.
