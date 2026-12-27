@@ -1,6 +1,8 @@
 # KLayout Prism
 
-A charcoal theme and 28 SVG icons for KLayout’s native toolbar and menus. Prism changes the Qt palette and artwork in place. It creates no controls, timers or shortcuts. KLayout and its plugins retain their original actions, ordering, dropdowns and dynamic icons.
+A charcoal theme with 43 SVGs for KLayout’s native controls. Cells uses cyan accents, Libraries violet, Layers mint and Layer Toolbox amber. The theme keeps layout geometry and layer definitions untouched.
+
+Prism updates the existing toolbar, including Restart klive, Show/Hide Ports, Simulation, Functional Verification and Test Coordinates when installed. A one-shot Qt callback applies artwork after startup. No polling, added controls or shortcuts.
 
 ![Native KLayout toolbar with Prism, SiEPIC and gdsfactory](toolbar.png)
 
